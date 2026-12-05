@@ -31,8 +31,11 @@ public final class MusicChatCommandPacketHandler extends PacketHandler {
             return true;
         }
 
-        int chatPacketId = MCPackets.C2S_CHAT.getId(proxyConnection.getClientVersion().getVersion());
-        if (unknown.packetId != chatPacketId) return true;
+        int protocolVersion = proxyConnection.getClientVersion().getVersion();
+        boolean chatPacket = unknown.packetId == MCPackets.C2S_CHAT.getId(protocolVersion);
+        boolean commandPacket = unknown.packetId == MCPackets.C2S_CHAT_COMMAND.getId(protocolVersion)
+                || unknown.packetId == MCPackets.C2S_CHAT_COMMAND_SIGNED.getId(protocolVersion);
+        if (!chatPacket && !commandPacket) return true;
 
         String message;
         ByteBuf input = Unpooled.wrappedBuffer(unknown.data);
@@ -45,10 +48,9 @@ public final class MusicChatCommandPacketHandler extends PacketHandler {
         }
 
         String normalized = message.strip();
-        if (!normalized.equalsIgnoreCase("/music")
-                && !normalized.toLowerCase(java.util.Locale.ROOT).startsWith("/music ")) {
-            return true;
-        }
+        if (commandPacket && !normalized.startsWith("/")) normalized = "/" + normalized;
+        String lower = normalized.toLowerCase(java.util.Locale.ROOT);
+        if (!lower.equals("/music") && !lower.startsWith("/music ")) return true;
 
         commands.executePlayerCommand(proxyConnection, normalized,
                 reply -> ViaVersionMessageSender.send(proxyConnection, reply));
