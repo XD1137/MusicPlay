@@ -17,22 +17,22 @@ import java.util.List;
 /** Intercepts only /music chat messages and leaves all other chat untouched. */
 public final class MusicChatCommandPacketHandler extends PacketHandler {
     private final MusicCommandHandler commands;
-    private final int chatPacketId;
 
     public MusicChatCommandPacketHandler(ProxyConnection connection, MusicCommandHandler commands) {
         super(connection);
         this.commands = commands;
-        this.chatPacketId = MCPackets.C2S_CHAT.getId(connection.getClientVersion().getVersion());
     }
 
     @Override
     public boolean handleC2P(Packet packet, List<ChannelFutureListener> listeners) {
         if (proxyConnection.getC2pConnectionState() != ConnectionState.PLAY
                 || !(packet instanceof UnknownPacket unknown)
-                || unknown.packetId != chatPacketId
                 || unknown.data == null) {
             return true;
         }
+
+        int chatPacketId = MCPackets.C2S_CHAT.getId(proxyConnection.getClientVersion().getVersion());
+        if (unknown.packetId != chatPacketId) return true;
 
         String message;
         ByteBuf input = Unpooled.wrappedBuffer(unknown.data);
