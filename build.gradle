@@ -1,0 +1,35 @@
+plugins {
+    id 'java-library'
+}
+
+group = 'cn.xd1137.musicplay'
+version = '0.1.0-SNAPSHOT'
+
+base {
+    archivesName = 'MusicPlay'
+}
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(17) }
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.viaversion.com' }
+}
+
+dependencies {
+    compileOnly('net.raphimc:ViaProxy:3.4.14') { transitive = false }
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+test { useJUnitPlatform() }
+
+jar {
+    manifest { attributes('Implementation-Title': 'MusicPlay', 'Implementation-Version': project.version) }
+}
