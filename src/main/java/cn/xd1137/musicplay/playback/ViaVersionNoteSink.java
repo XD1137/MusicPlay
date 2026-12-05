@@ -70,6 +70,13 @@ public final class ViaVersionNoteSink implements NoteSink {
                         .findFirst()
                         .orElse(null);
                 if (entityId == null) {
+                    PlayerEntityIdTracker tracker =
+                            proxyConnection.getPacketHandler(PlayerEntityIdTracker.class);
+                    if (tracker != null) {
+                        entityId = tracker.entityId();
+                    }
+                }
+                if (entityId == null) {
                     System.err.println("[MusicPlay] Cannot dispatch note: no client entity id is tracked"
                             + " (sameProtocol=" + user.getProtocolInfo().protocolVersion().equals(
                             user.getProtocolInfo().serverProtocolVersion())
