@@ -70,4 +70,4 @@ The parser supports classic NBS v0 and OpenNBS v1-v6 headers and note streams. V
 
 ## Command API integration
 
-MusicPlay declares `ViaProxy-CommandAPI` in its `viaproxy.yml` dependency list. The in-game `/music` command is registered through the shared API; the plugin no longer installs its own chat-command packet interceptor. Console-only `/music list`, `reload`, and `info` remain handled by ViaProxy's console command event.
+MusicPlay declares `ViaProxy-CommandAPI` in its `viaproxy.yml` dependency list. The shared API filters registered command roots against the active player's permission resolver before injecting them into the backend command tree. The in-game `/music` command is registered through the shared API; the plugin no longer installs its own chat-command packet interceptor. Console-only `/music list`, `reload`, and `info` remain handled by ViaProxy's console command event.
