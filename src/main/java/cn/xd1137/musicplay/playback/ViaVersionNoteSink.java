@@ -29,13 +29,28 @@ public final class ViaVersionNoteSink implements NoteSink {
                     ProtocolVersion.v1_21_11, ClientboundPackets1_21_11.class, null);
 
     private final ProxyConnection proxyConnection;
+    private final int vanillaInstrumentCount;
 
-    public ViaVersionNoteSink(ProxyConnection proxyConnection) {
+    public ViaVersionNoteSink(ProxyConnection proxyConnection, int vanillaInstrumentCount) {
         this.proxyConnection = proxyConnection;
+        this.vanillaInstrumentCount = vanillaInstrumentCount;
     }
 
     @Override
     public void play(NbsSong.Note note) {
+        // Custom instruments (and instruments not declared vanilla by older NBS
+        // formats) have no equivalent vanilla sound and must not crash playback.
+        if (!NoteSound.isVanillaInstrument(note.instrument(), vanillaInstrumentCount)) return;
+
+        final String soundKey;
+        try {
+            soundKey = NoteSound.soundKey(note.instrument());
+        } catch (IllegalArgumentException ignored) {
+            return;
+        }
+        final float volume = NoteSound.volume(note.velocity());
+        final float pitch = NoteSound.pitch(note.key(), note.finePitch());
+
         UserConnection user = proxyConnection.getUserConnection();
         if (user == null) return;
         Channel channel = user.getChannel();
@@ -57,11 +72,7 @@ public final class ViaVersionNoteSink implements NoteSink {
                     .orElse(null);
             if (entityId == null) return;
 
-            String soundKey = NoteSound.soundKey(note.instrument());
-            float volume = NoteSound.volume(note.velocity());
-            float pitch = NoteSound.pitch(note.key(), note.finePitch());
             long seed = ThreadLocalRandom.current().nextLong();
-
             try {
                 TRANSFORMER.send(user, ClientboundPackets1_21_11.SOUND_ENTITY, packet -> {
                     packet.write(Types.SOUND_EVENT, Holder.of(new SoundEvent(soundKey, null)));
