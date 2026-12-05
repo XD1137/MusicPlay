@@ -40,4 +40,4 @@ The parser supports classic NBS v0 and OpenNBS v1-v6 headers and note streams. V
 - Asynchronous drift-corrected playback clock with pause/resume/stop states
 - JUnit tests and GitHub Actions build workflow
 
-**Not implemented yet:** live end-to-end verification against real ViaProxy backend/client version combinations, command permission integration, and automated packet-level integration tests. The command and sound paths are now connected in code, but should be treated as experimental until verified in a running proxy.
+**Not implemented yet:** live end-to-end verification against real ViaProxy backend/client version combinations, command permission integration, tab-completion/command-tree integration, and automated packet-level integration tests. The command and sound paths are now connected in code, but should be treated as experimental until verified in a running proxy.
