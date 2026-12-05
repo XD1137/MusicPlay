@@ -29,13 +29,25 @@ The parser supports classic NBS v0 and OpenNBS v1-v6 headers and note streams. V
 - `/music reload`
 - `/music info <song>`
 
-## In-game commands\n\n- `/music play <song>`\n- `/music random`\n- `/music pause`\n- `/music resume`\n- `/music stop`\n- `/music status`\n- `/music list`\n\n## Current implementation
+## In-game commands
+
+- `/music play <song>`
+- `/music random`
+- `/music pause`
+- `/music resume`
+- `/music stop`
+- `/music status`
+- `/music list`
+
+## Current implementation
 
 - ViaProxy plugin entry point and lifecycle
 - NBS v0-v6 parser for vanilla note events
 - Vanilla note-block instrument, pitch, and velocity mapping
 - ViaVersion 1.21.11-based clientbound sound packet transport with automatic translation to the connected client protocol
-- Logged-in ViaProxy player session tracking with disconnect cleanup\n- In-game `/music` chat command interception with version-translated system chat feedback\n- Per-player play, random, pause, resume, stop, status, and list command execution
+- Logged-in ViaProxy player session tracking with disconnect cleanup
+- In-game `/music` chat command interception with version-translated system chat feedback
+- Per-player play, random, pause, resume, stop, status, and list command execution
 - Song library with startup loading, reload, listing, and metadata inspection
 - Asynchronous drift-corrected playback clock with pause/resume/stop states
 - JUnit tests and GitHub Actions build workflow
