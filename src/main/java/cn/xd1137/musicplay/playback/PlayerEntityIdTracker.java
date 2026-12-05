@@ -14,8 +14,13 @@ import java.util.List;
  * ViaVersion has no entity tracker when the connection needs no translation.
  */
 public final class PlayerEntityIdTracker extends PacketHandler {
+    private static final int UNRESOLVED = Integer.MIN_VALUE;
+    private static final int UNAVAILABLE = -1;
+
     private volatile Integer entityId;
-    private volatile int joinGamePacketId = -1;
+    // Cache both success and failure. UnknownPacket may represent most packets
+    // on protocol versions newer than ViaProxy's packet registry.
+    private volatile int joinGamePacketId = UNRESOLVED;
 
     public PlayerEntityIdTracker(ProxyConnection proxyConnection) {
         super(proxyConnection);
@@ -25,34 +30,43 @@ public final class PlayerEntityIdTracker extends PacketHandler {
     public boolean handleP2S(Packet packet, List<ChannelFutureListener> listeners) {
         if (!(packet instanceof UnknownPacket unknown)) return true;
 
-        var user = proxyConnection.getUserConnection();
-        if (user == null || !user.getProtocolInfo().protocolVersion()
-                .equals(user.getProtocolInfo().serverProtocolVersion())
-                || user.getProtocolInfo().getPipeline().hasNonBaseProtocols()) {
-            return true;
-        }
-
         int packetId = joinGamePacketId;
-        if (packetId == -1) {
-            try {
-                packetId = ViaVersionPacketSender.backendPacketId(user, "LOGIN");
-                joinGamePacketId = packetId;
-            } catch (RuntimeException ignored) {
-                try {
-                    packetId = ViaVersionPacketSender.backendPacketId(user, "JOIN_GAME");
-                    joinGamePacketId = packetId;
-                } catch (RuntimeException unavailable) {
-                    return true;
-                }
+        if (packetId == UNRESOLVED) {
+            var user = proxyConnection.getUserConnection();
+            if (user == null) return true;
+
+            if (!user.getProtocolInfo().protocolVersion()
+                    .equals(user.getProtocolInfo().serverProtocolVersion())
+                    || user.getProtocolInfo().getPipeline().hasNonBaseProtocols()) {
+                joinGamePacketId = UNAVAILABLE;
+                return true;
             }
+
+            packetId = resolveJoinGamePacketId(user);
+            // A missing packet name is a stable metadata result for this
+            // connection. Do not repeat provider scans/exceptions per packet.
+            joinGamePacketId = packetId;
         }
 
-        if (unknown.packetId == packetId && unknown.data != null
-                && unknown.data.length >= Integer.BYTES) {
+        if (packetId >= 0 && unknown.packetId == packetId
+                && unknown.data != null && unknown.data.length >= Integer.BYTES) {
             // Join Game starts with the player's entity id as a 32-bit integer.
             entityId = ByteBuffer.wrap(unknown.data).getInt();
         }
         return true;
+    }
+
+    private static int resolveJoinGamePacketId(
+            com.viaversion.viaversion.api.connection.UserConnection user) {
+        try {
+            return ViaVersionPacketSender.backendPacketId(user, "LOGIN");
+        } catch (RuntimeException ignored) {
+            try {
+                return ViaVersionPacketSender.backendPacketId(user, "JOIN_GAME");
+            } catch (RuntimeException unavailable) {
+                return UNAVAILABLE;
+            }
+        }
     }
 
     public Integer entityId() {

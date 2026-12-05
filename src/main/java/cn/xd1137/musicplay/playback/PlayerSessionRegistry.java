@@ -32,7 +32,12 @@ public final class PlayerSessionRegistry {
             return;
         }
 
-        connection.getPacketHandlers().add(new PlayerEntityIdTracker(connection));
+        var user = connection.getUserConnection();
+        if (user != null && user.getProtocolInfo().protocolVersion()
+                .equals(user.getProtocolInfo().serverProtocolVersion())
+                && !user.getProtocolInfo().getPipeline().hasNonBaseProtocols()) {
+            connection.getPacketHandlers().add(new PlayerEntityIdTracker(connection));
+        }
 
         System.err.println("[MusicPlay] Player session registered (proxyConnection@"
                 + identity(connection) + ", sessions=" + players.size()
