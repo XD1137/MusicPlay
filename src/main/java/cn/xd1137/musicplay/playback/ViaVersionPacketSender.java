@@ -83,6 +83,18 @@ public final class ViaVersionPacketSender {
         }
     }
 
+    public static int backendPacketId(UserConnection user, String packetName) {
+        if (user == null) {
+            throw new IllegalArgumentException("UserConnection is null");
+        }
+        ProtocolVersion clientVersion = user.getProtocolInfo().protocolVersion();
+        ProtocolVersion serverVersion = user.getProtocolInfo().serverProtocolVersion();
+        if (clientVersion == null || serverVersion == null) {
+            throw new IllegalStateException("ViaVersion protocol versions are not initialized");
+        }
+        return resolveBackendPacketType(clientVersion, serverVersion, packetName).getId();
+    }
+
     private static ClientboundPacketType resolveBackendPacketType(
             ProtocolVersion clientVersion, ProtocolVersion serverVersion, String packetName) {
         var protocolManager = Via.getManager().getProtocolManager();
