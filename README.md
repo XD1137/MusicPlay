@@ -10,8 +10,6 @@ A standalone ViaProxy plugin for playing Note Block Studio (.nbs) songs through 
 
 ## Build
 
-Run from the project root:
-
 ```bash
 gradle build
 ```
@@ -20,13 +18,24 @@ The plugin JAR is produced in `build/libs/`. Copy it to ViaProxy's `plugins/` di
 
 ## Songs
 
-Place `.nbs` files in the plugin data folder's `songs/` directory. The reader supports classic NBS v0 and OpenNBS v1-v6 headers and note streams. Custom NBS instruments require a resource pack and are intentionally outside the vanilla-only playback scope.
+Place `.nbs` files in `plugins/MusicPlay/songs/`. The plugin creates this directory automatically and loads NBS files on startup. Use `/music reload` to rescan it.
+
+The parser supports classic NBS v0 and OpenNBS v1-v6 headers and note streams. Vanilla instrument IDs map to the corresponding `minecraft:block.note_block.*` sound events. Custom NBS instruments require a resource pack and are outside the vanilla-only playback scope.
+
+## Available console commands
+
+- `/music help`
+- `/music list`
+- `/music reload`
+- `/music info <song>`
 
 ## Current implementation
 
-- ViaProxy plugin entry point and data directory setup
+- ViaProxy plugin entry point and lifecycle
 - NBS v0-v6 parser for vanilla note events
-- Asynchronous drift-corrected playback clock with pause, resume, and stop states
-- Java 17 CI build and parser unit tests
+- Vanilla note-block instrument, pitch, and velocity mapping
+- Song library with startup loading, reload, listing, and metadata inspection
+- Asynchronous drift-corrected playback clock with pause/resume/stop states
+- JUnit tests and GitHub Actions build workflow
 
-Player command registration, per-player targeting, and ViaProxy sound-packet transport are not wired yet. The playback core currently exposes a `NoteSink` interface so packet delivery can be implemented and tested separately.
+**Not implemented yet:** the protocol-version-aware sound packet transport, player chat command routing, and the public `/music play|pause|resume|stop|random|status` playback commands. The next milestone is the actual clientbound sound packet bridge; until that is in place, this project is not ready for in-game music playback.
