@@ -11,6 +11,17 @@ public final class NoteSound {
 
     private NoteSound() { }
 
+    /**
+     * Checks both the file's declared vanilla-instrument range and the instruments
+     * this plugin can render with vanilla note-block sounds. Custom NBS instruments
+     * are deliberately skipped because they require client-side custom audio.
+     */
+    public static boolean isVanillaInstrument(int instrument, int vanillaInstrumentCount) {
+        return instrument >= 0
+                && instrument < vanillaInstrumentCount
+                && instrument < INSTRUMENTS.size();
+    }
+
     public static String soundKey(int instrument) {
         if (instrument < 0 || instrument >= INSTRUMENTS.size()) {
             throw new IllegalArgumentException("Unsupported NBS instrument: " + instrument);
