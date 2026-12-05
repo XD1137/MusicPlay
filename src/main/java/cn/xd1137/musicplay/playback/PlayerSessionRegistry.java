@@ -31,7 +31,7 @@ public final class PlayerSessionRegistry {
     public boolean play(ProxyConnection connection, NbsSong song) {
         SongPlayer player = players.get(connection);
         if (player == null) return false;
-        player.play(song, new ViaVersionNoteSink(connection));
+        player.play(song, new ViaVersionNoteSink(connection, song.vanillaInstrumentCount()));
         return true;
     }
 
