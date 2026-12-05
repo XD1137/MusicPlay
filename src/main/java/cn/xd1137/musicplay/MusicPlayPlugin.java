@@ -2,6 +2,7 @@ package cn.xd1137.musicplay;
 
 import cn.xd1137.musicplay.command.MusicCommandHandler;
 import cn.xd1137.musicplay.nbs.SongLibrary;
+import cn.xd1137.musicplay.playback.PlayerSessionRegistry;
 import net.raphimc.viaproxy.ViaProxy;
 import net.raphimc.viaproxy.plugins.ViaProxyPlugin;
 
@@ -13,6 +14,7 @@ import java.nio.file.Path;
 public final class MusicPlayPlugin extends ViaProxyPlugin {
     private SongLibrary songLibrary;
     private MusicCommandHandler commandHandler;
+    private PlayerSessionRegistry playerSessions;
 
     @Override
     public void onEnable() {
@@ -21,6 +23,8 @@ public final class MusicPlayPlugin extends ViaProxyPlugin {
             Files.createDirectories(songs);
             this.songLibrary = new SongLibrary(songs);
             var errors = this.songLibrary.reload();
+            this.playerSessions = new PlayerSessionRegistry();
+            ViaProxy.EVENT_MANAGER.register(this.playerSessions);
             this.commandHandler = new MusicCommandHandler(this.songLibrary, message ->
                     System.out.println(message));
             ViaProxy.EVENT_MANAGER.register(this.commandHandler);
@@ -34,6 +38,7 @@ public final class MusicPlayPlugin extends ViaProxyPlugin {
 
     @Override
     public void onDisable() {
+        if (this.playerSessions != null) this.playerSessions.clear();
         System.out.println("[MusicPlay] Disabled.");
     }
 }
