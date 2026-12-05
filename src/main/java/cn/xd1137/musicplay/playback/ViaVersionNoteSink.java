@@ -2,14 +2,10 @@ package cn.xd1137.musicplay.playback;
 
 import cn.xd1137.musicplay.nbs.NbsSong;
 import cn.xd1137.musicplay.nbs.NoteSound;
-import com.viaversion.viaversion.api.Via;
 import com.viaversion.viaversion.api.connection.UserConnection;
 import com.viaversion.viaversion.api.minecraft.Holder;
 import com.viaversion.viaversion.api.minecraft.SoundEvent;
-import com.viaversion.viaversion.api.protocol.packet.VersionedPacketTransformer;
-import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
 import com.viaversion.viaversion.api.type.Types;
-import com.viaversion.viaversion.protocols.v1_21_9to1_21_11.packet.ClientboundPackets1_21_11;
 import io.netty.channel.Channel;
 import net.raphimc.netminecraft.constants.ConnectionState;
 import net.raphimc.viaproxy.proxy.session.ProxyConnection;
@@ -17,16 +13,11 @@ import net.raphimc.viaproxy.proxy.session.ProxyConnection;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Sends vanilla note-block sounds through ViaVersion's protocol translator.
- *
- * The synthetic packet is authored in the 1.21.11 server protocol and translated
- * to each connected player's client protocol by ViaVersion.
+ * Sends vanilla note-block sounds through the active ViaVersion protocol
+ * pipeline. Packet ids are resolved from the connected backend protocol.
  */
 public final class ViaVersionNoteSink implements NoteSink {
     private static final int PLAYER_SOUND_SOURCE = 7;
-    private static final VersionedPacketTransformer<ClientboundPackets1_21_11, ?> TRANSFORMER =
-            Via.getManager().getProtocolManager().createPacketTransformer(
-                    ProtocolVersion.v1_21_11, ClientboundPackets1_21_11.class, null);
 
     private final ProxyConnection proxyConnection;
     private final int vanillaInstrumentCount;
@@ -52,9 +43,15 @@ public final class ViaVersionNoteSink implements NoteSink {
         final float pitch = NoteSound.pitch(note.key(), note.finePitch());
 
         UserConnection user = proxyConnection.getUserConnection();
-        if (user == null) return;
+        if (user == null) {
+            System.err.println("[MusicPlay] Cannot dispatch note: ViaVersion UserConnection is null");
+            return;
+        }
         Channel channel = user.getChannel();
-        if (channel == null || !channel.isActive()) return;
+        if (channel == null || !channel.isActive()) {
+            System.err.println("[MusicPlay] Cannot dispatch note: ViaVersion channel is inactive");
+            return;
+        }
 
         // Entity trackers are owned by ViaVersion's connection pipeline. Read them
         // on the channel event loop to avoid racing login/respawn packet processing.
@@ -70,11 +67,14 @@ public final class ViaVersionNoteSink implements NoteSink {
                     .map(tracker -> tracker.clientEntityId())
                     .findFirst()
                     .orElse(null);
-            if (entityId == null) return;
+            if (entityId == null) {
+                System.err.println("[MusicPlay] Cannot dispatch note: no client entity id is tracked");
+                return;
+            }
 
             long seed = ThreadLocalRandom.current().nextLong();
             try {
-                TRANSFORMER.send(user, ClientboundPackets1_21_11.SOUND_ENTITY, packet -> {
+                ViaVersionPacketSender.schedule(user, "SOUND_ENTITY", packet -> {
                     packet.write(Types.SOUND_EVENT, Holder.of(new SoundEvent(soundKey, null)));
                     packet.write(Types.VAR_INT, PLAYER_SOUND_SOURCE);
                     packet.write(Types.VAR_INT, entityId);
@@ -83,7 +83,11 @@ public final class ViaVersionNoteSink implements NoteSink {
                     packet.write(Types.LONG, seed);
                 });
             } catch (Exception e) {
-                System.err.println("[MusicPlay] Failed to send note: " + e.getMessage());
+                System.err.println("[MusicPlay] Failed to send note (client="
+                        + user.getProtocolInfo().protocolVersion()
+                        + ", server=" + user.getProtocolInfo().serverProtocolVersion()
+                        + ", sound=" + soundKey + "): " + e.getMessage());
+                e.printStackTrace(System.err);
             }
         });
     }
