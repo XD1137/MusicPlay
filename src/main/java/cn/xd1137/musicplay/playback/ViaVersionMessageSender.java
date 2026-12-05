@@ -1,7 +1,6 @@
 package cn.xd1137.musicplay.playback;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
+import com.viaversion.viaversion.libs.gson.JsonObject;
 import com.viaversion.viaversion.api.Via;
 import com.viaversion.viaversion.api.connection.UserConnection;
 import com.viaversion.viaversion.api.protocol.packet.VersionedPacketTransformer;
@@ -22,7 +21,7 @@ public final class ViaVersionMessageSender {
         UserConnection user = connection.getUserConnection();
         if (user == null || !user.isActive() || connection.isClosed()) return;
 
-        JsonElement component = new JsonObject();
+        JsonObject component = new JsonObject();
         component.addProperty("text", message);
         try {
             TRANSFORMER.scheduleSend(user, ClientboundPackets1_21_11.SYSTEM_CHAT, packet -> {
