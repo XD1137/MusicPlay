@@ -10,6 +10,7 @@ import com.viaversion.viaversion.api.protocol.packet.VersionedPacketTransformer;
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
 import com.viaversion.viaversion.api.type.Types;
 import com.viaversion.viaversion.protocols.v1_21_9to1_21_11.packet.ClientboundPackets1_21_11;
+import io.netty.channel.Channel;
 import net.raphimc.netminecraft.constants.ConnectionState;
 import net.raphimc.viaproxy.proxy.session.ProxyConnection;
 
@@ -35,37 +36,44 @@ public final class ViaVersionNoteSink implements NoteSink {
 
     @Override
     public void play(NbsSong.Note note) {
-        if (proxyConnection.isClosed()
-                || proxyConnection.getC2pConnectionState() != ConnectionState.PLAY) {
-            return;
-        }
-
         UserConnection user = proxyConnection.getUserConnection();
-        if (user == null || !user.isActive()) {
-            return;
-        }
+        if (user == null) return;
+        Channel channel = user.getChannel();
+        if (channel == null || !channel.isActive()) return;
 
-        Integer entityId = user.getEntityTrackers().stream()
-                .filter(tracker -> tracker.hasClientEntityId())
-                .map(tracker -> tracker.clientEntityId())
-                .findFirst()
-                .orElse(null);
-        if (entityId == null) {
-            return;
-        }
+        // Entity trackers are owned by ViaVersion's connection pipeline. Read them
+        // on the channel event loop to avoid racing login/respawn packet processing.
+        channel.eventLoop().execute(() -> {
+            if (!channel.isActive() || proxyConnection.isClosed()
+                    || proxyConnection.getC2pConnectionState() != ConnectionState.PLAY
+                    || !user.isActive()) {
+                return;
+            }
 
-        String soundKey = NoteSound.soundKey(note.instrument());
-        float volume = NoteSound.volume(note.velocity());
-        float pitch = NoteSound.pitch(note.key(), note.finePitch());
-        long seed = ThreadLocalRandom.current().nextLong();
+            Integer entityId = user.getEntityTrackers().stream()
+                    .filter(tracker -> tracker.hasClientEntityId())
+                    .map(tracker -> tracker.clientEntityId())
+                    .findFirst()
+                    .orElse(null);
+            if (entityId == null) return;
 
-        TRANSFORMER.scheduleSend(user, ClientboundPackets1_21_11.SOUND_ENTITY, packet -> {
-            packet.write(Types.SOUND_EVENT, Holder.of(new SoundEvent(soundKey, null)));
-            packet.write(Types.VAR_INT, PLAYER_SOUND_SOURCE);
-            packet.write(Types.VAR_INT, entityId);
-            packet.write(Types.FLOAT, volume);
-            packet.write(Types.FLOAT, pitch);
-            packet.write(Types.LONG, seed);
+            String soundKey = NoteSound.soundKey(note.instrument());
+            float volume = NoteSound.volume(note.velocity());
+            float pitch = NoteSound.pitch(note.key(), note.finePitch());
+            long seed = ThreadLocalRandom.current().nextLong();
+
+            try {
+                TRANSFORMER.send(user, ClientboundPackets1_21_11.SOUND_ENTITY, packet -> {
+                    packet.write(Types.SOUND_EVENT, Holder.of(new SoundEvent(soundKey, null)));
+                    packet.write(Types.VAR_INT, PLAYER_SOUND_SOURCE);
+                    packet.write(Types.VAR_INT, entityId);
+                    packet.write(Types.FLOAT, volume);
+                    packet.write(Types.FLOAT, pitch);
+                    packet.write(Types.LONG, seed);
+                });
+            } catch (Exception e) {
+                System.err.println("[MusicPlay] Failed to send note: " + e.getMessage());
+            }
         });
     }
 }
