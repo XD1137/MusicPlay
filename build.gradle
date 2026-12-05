@@ -16,10 +16,15 @@ java {
 repositories {
     mavenCentral()
     maven { url = 'https://repo.viaversion.com' }
+    maven { url = 'https://maven.lenni0451.net/everything' }
 }
 
 dependencies {
     compileOnly('net.raphimc:ViaProxy:3.4.14') { transitive = false }
+    compileOnly('com.viaversion:viaversion-common:5.12.3')
+    compileOnly('net.raphimc.netminecraft:all:3.1.7')
+    compileOnly 'io.netty:netty-transport:4.2.19.Final'
+    compileOnly 'net.lenni0451:LambdaEvents:2.4.2'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
 }
 

@@ -5,20 +5,51 @@ A standalone ViaProxy plugin for playing Note Block Studio (.nbs) songs through 
 ## Requirements
 
 - Java 17+
-- ViaProxy 3.x (built against ViaProxy 3.4.14)
+- Gradle 8.10.2+
+- ViaProxy 3.x (compiled against ViaProxy 3.4.14)
 
 ## Build
 
 ```bash
-./gradlew build
+gradle build
 ```
 
 The plugin JAR is produced in `build/libs/`. Copy it to ViaProxy's `plugins/` directory.
 
 ## Songs
 
-Place `.nbs` files in the plugin data folder's `songs/` directory. The reader currently supports classic NBS v0 and OpenNBS v1-v6 file headers and note streams. Custom NBS instruments require a resource pack and are intentionally not played in this vanilla-only mode.
+Place `.nbs` files in `plugins/MusicPlay/songs/`. The plugin creates this directory automatically and loads NBS files on startup. Use `/music reload` to rescan it.
 
-## Status
+The parser supports classic NBS v0 and OpenNBS v1-v6 headers and note streams. Vanilla instrument IDs map to the corresponding `minecraft:block.note_block.*` sound events. Custom NBS instruments require a resource pack and are outside the vanilla-only playback scope.
 
-This is the initial project foundation. NBS parsing is implemented; player targeting, sound packet transport, command registration, playback controls, and integration tests are the next implementation stage.
+## Available console commands
+
+- `/music help`
+- `/music list`
+- `/music reload`
+- `/music info <song>`
+
+## In-game commands
+
+- `/music play <song>`
+- `/music random`
+- `/music pause`
+- `/music resume`
+- `/music stop`
+- `/music status`
+- `/music list`
+
+## Current implementation
+
+- ViaProxy plugin entry point and lifecycle
+- NBS v0-v6 parser for vanilla note events
+- Vanilla note-block instrument, pitch, and velocity mapping
+- ViaVersion 1.21.11-based clientbound sound packet transport with automatic translation to the connected client protocol
+- Logged-in ViaProxy player session tracking with disconnect cleanup
+- In-game `/music` chat command interception with version-translated system chat feedback
+- Per-player play, random, pause, resume, stop, status, and list command execution
+- Song library with startup loading, reload, listing, and metadata inspection
+- Asynchronous drift-corrected playback clock with pause/resume/stop states
+- JUnit tests and GitHub Actions build workflow
+
+**Not implemented yet:** live end-to-end verification against real ViaProxy backend/client version combinations, command permission integration, tab-completion/command-tree integration, and automated packet-level integration tests. The command and sound paths are now connected in code, but should be treated as experimental until verified in a running proxy.
