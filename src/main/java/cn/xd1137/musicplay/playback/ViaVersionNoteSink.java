@@ -4,6 +4,7 @@ import cn.xd1137.musicplay.nbs.NbsSong;
 import cn.xd1137.musicplay.nbs.NoteSound;
 import com.viaversion.viaversion.api.connection.UserConnection;
 import com.viaversion.viaversion.api.minecraft.Holder;
+import com.viaversion.viaversion.api.minecraft.SoundEvent;
 import com.viaversion.viaversion.api.protocol.packet.State;
 import com.viaversion.viaversion.api.type.Types;
 import io.netty.channel.Channel;
