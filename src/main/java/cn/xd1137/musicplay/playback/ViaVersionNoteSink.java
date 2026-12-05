@@ -64,19 +64,19 @@ public final class ViaVersionNoteSink implements NoteSink {
                     return;
                 }
 
-                Integer entityId = user.getEntityTrackers().stream()
+                Integer trackedEntityId = user.getEntityTrackers().stream()
                         .filter(tracker -> tracker.hasClientEntityId())
                         .map(tracker -> tracker.clientEntityId())
                         .findFirst()
                         .orElse(null);
-                if (entityId == null) {
+                if (trackedEntityId == null) {
                     PlayerEntityIdTracker tracker =
                             proxyConnection.getPacketHandler(PlayerEntityIdTracker.class);
                     if (tracker != null) {
-                        entityId = tracker.entityId();
+                        trackedEntityId = tracker.entityId();
                     }
                 }
-                if (entityId == null) {
+                if (trackedEntityId == null) {
                     System.err.println("[MusicPlay] Cannot dispatch note: no client entity id is tracked"
                             + " (sameProtocol=" + user.getProtocolInfo().protocolVersion().equals(
                             user.getProtocolInfo().serverProtocolVersion())
@@ -85,6 +85,7 @@ public final class ViaVersionNoteSink implements NoteSink {
                             + ", serverProtocol=" + user.getProtocolInfo().serverProtocolVersion() + ")");
                     return;
                 }
+                final int entityId = trackedEntityId;
 
                 long seed = ThreadLocalRandom.current().nextLong();
                 try {
