@@ -13,21 +13,43 @@ import java.util.concurrent.ConcurrentMap;
 public final class PlayerSessionRegistry {
     private final ConcurrentMap<ProxyConnection, SongPlayer> players = new ConcurrentHashMap<>();
 
-    // Parameter-based handlers infer the event type from the method parameter.
-    // The events= attribute is only for virtual (zero-argument) handlers.
     @EventHandler
     public void onClientLoggedIn(ClientLoggedInEvent event) {
         ProxyConnection connection = event.getProxyConnection();
+        if (connection == null) {
+            System.err.println("[MusicPlay] Ignoring login event without ProxyConnection");
+            return;
+        }
+
         SongPlayer session = new SongPlayer();
         SongPlayer previous = players.putIfAbsent(connection, session);
         if (previous != null) {
             session.close();
+            System.err.println("[MusicPlay] Duplicate login event ignored (proxyConnection@"
+                    + identity(connection) + ", sessions=" + players.size() + ")");
             return;
         }
+
+        System.err.println("[MusicPlay] Player session registered (proxyConnection@"
+                + identity(connection) + ", sessions=" + players.size()
+                + ", closed=" + connection.isClosed()
+                + ", c2pActive=" + connection.getC2P().isActive()
+                + ", c2pState=" + connection.getC2pConnectionState()
+                + ", p2sState=" + connection.getP2sConnectionState() + ")");
+
         connection.getC2P().closeFuture().addListener(ignored -> {
             SongPlayer removed = players.remove(connection);
-            if (removed != null) removed.close();
+            if (removed != null) {
+                removed.close();
+                System.err.println("[MusicPlay] Player session removed after frontend close"
+                        + " (proxyConnection@" + identity(connection)
+                        + ", sessions=" + players.size() + ")");
+            }
         });
+    }
+
+    public boolean hasSession(ProxyConnection connection) {
+        return connection != null && players.containsKey(connection);
     }
 
     public boolean play(ProxyConnection connection, NbsSong song) {
@@ -75,5 +97,9 @@ public final class PlayerSessionRegistry {
     public void clear() {
         players.values().forEach(SongPlayer::close);
         players.clear();
+    }
+
+    private static String identity(Object object) {
+        return Integer.toHexString(System.identityHashCode(object));
     }
 }

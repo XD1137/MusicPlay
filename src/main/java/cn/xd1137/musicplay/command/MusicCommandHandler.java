@@ -94,8 +94,22 @@ public final class MusicCommandHandler {
                 ? "Now playing: " + song.name() : "MusicPlay: player session is not ready.");
     }
 
-    private static ProxyConnection playerConnection(CommandContext context) {
-        if (context.sender() instanceof ProxyConnection connection) return connection;
+    private ProxyConnection playerConnection(CommandContext context) {
+        if (context.sender() instanceof ProxyConnection connection) {
+            if (!this.sessions.hasSession(connection)) {
+                System.err.println("[MusicPlay] Command sender has no playback session"
+                        + " (senderType=" + connection.getClass().getName()
+                        + ", proxyConnection@" + identity(connection)
+                        + ", sessions=" + this.sessions.size()
+                        + ", closed=" + connection.isClosed()
+                        + ", c2pActive=" + connection.getC2P().isActive()
+                        + ", c2pState=" + connection.getC2pConnectionState()
+                        + ", p2sState=" + connection.getP2sConnectionState() + ")");
+            }
+            return connection;
+        }
+        System.err.println("[MusicPlay] Command sender is not a ProxyConnection (senderType="
+                + (context.sender() == null ? "null" : context.sender().getClass().getName()) + ")");
         reply(context, "MusicPlay: player session is not ready.");
         return null;
     }
@@ -103,6 +117,10 @@ public final class MusicCommandHandler {
     private static void reply(CommandContext context, String message) {
         ProxyConnection connection = context.sender() instanceof ProxyConnection sender ? sender : null;
         if (connection != null && message != null) ViaVersionMessageSender.send(connection, message);
+    }
+
+    private static String identity(Object object) {
+        return Integer.toHexString(System.identityHashCode(object));
     }
 
     private static String help() {
