@@ -1,7 +1,8 @@
 package cn.xd1137.musicplay.playback;
 
+import com.viaversion.nbt.tag.CompoundTag;
+import com.viaversion.nbt.tag.StringTag;
 import com.viaversion.viaversion.api.connection.UserConnection;
-import com.viaversion.viaversion.libs.gson.JsonObject;
 import com.viaversion.viaversion.api.type.Types;
 import net.raphimc.viaproxy.proxy.session.ProxyConnection;
 
@@ -17,11 +18,13 @@ public final class ViaVersionMessageSender {
         }
 
         UserConnection user = connection.getUserConnection();
-        JsonObject component = new JsonObject();
-        component.addProperty("text", message);
+        // Modern protocol versions (including 26.3) serialize network text
+        // components as unnamed NBT, not the legacy JSON-string COMPONENT type.
+        CompoundTag component = new CompoundTag();
+        component.put("text", new StringTag(message));
         try {
             ViaVersionPacketSender.schedule(connection, "SYSTEM_CHAT", packet -> {
-                packet.write(Types.COMPONENT, component);
+                packet.write(Types.TAG, component);
                 packet.write(Types.BOOLEAN, false);
             });
         } catch (Exception e) {
