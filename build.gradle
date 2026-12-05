@@ -17,12 +17,17 @@ repositories {
     maven { url = 'https://maven.lenni0451.net/everything' }
 }
 
+def commandApiJar = providers.gradleProperty('commandApiJar')
+        .getOrElse('../ViaProxy-CommandAPI/build/libs/ViaProxy-CommandAPI-0.1.0-SNAPSHOT.jar')
+
 dependencies {
     compileOnly('net.raphimc:ViaProxy:3.4.14') { transitive = false }
     compileOnly('com.viaversion:viaversion-common:5.12.3')
     compileOnly('net.raphimc.netminecraft:all:3.1.7')
     compileOnly 'io.netty:netty-transport:4.2.19.Final'
     compileOnly 'net.lenni0451:LambdaEvents:2.4.2'
+    // Loaded once by ViaProxy as a dependency plugin; never shade the API into MusicPlay.
+    compileOnly files(commandApiJar)
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
 }
