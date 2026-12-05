@@ -34,8 +34,9 @@ The parser supports classic NBS v0 and OpenNBS v1-v6 headers and note streams. V
 - ViaProxy plugin entry point and lifecycle
 - NBS v0-v6 parser for vanilla note events
 - Vanilla note-block instrument, pitch, and velocity mapping
+- ViaVersion 1.21.11-based clientbound sound packet transport with automatic translation to the connected client protocol
 - Song library with startup loading, reload, listing, and metadata inspection
 - Asynchronous drift-corrected playback clock with pause/resume/stop states
 - JUnit tests and GitHub Actions build workflow
 
-**Not implemented yet:** the protocol-version-aware sound packet transport, player chat command routing, and the public `/music play|pause|resume|stop|random|status` playback commands. The next milestone is the actual clientbound sound packet bridge; until that is in place, this project is not ready for in-game music playback.
+**Not implemented yet:** connecting the sound transport to managed player playback sessions, player chat command routing, and the public `/music play|pause|resume|stop|random|status` commands. The packet transport exists as an isolated playback sink, but end-to-end in-game playback is not ready until session and command integration is complete.
