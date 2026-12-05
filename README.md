@@ -35,6 +35,7 @@ The parser supports classic NBS v0 and OpenNBS v1-v6 headers and note streams. V
 - NBS v0-v6 parser for vanilla note events
 - Vanilla note-block instrument, pitch, and velocity mapping
 - ViaVersion 1.21.11-based clientbound sound packet transport with automatic translation to the connected client protocol
+- Logged-in ViaProxy player session tracking with disconnect cleanup
 - Song library with startup loading, reload, listing, and metadata inspection
 - Asynchronous drift-corrected playback clock with pause/resume/stop states
 - JUnit tests and GitHub Actions build workflow
