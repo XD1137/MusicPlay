@@ -61,7 +61,7 @@ public final class NbsReader {
                     if (modern && version >= 4) {
                         velocity = u8(in);
                         panning = u8(in);
-                        finePitch = in.readShort();
+                        finePitch = s16(in);
                     }
                     if (++noteCount > MAX_NOTES) throw new IOException("NBS contains too many notes");
                     if (key > 87) throw new IOException("Invalid note key: " + key);
@@ -83,7 +83,11 @@ public final class NbsReader {
     }
 
     private static int u8(DataInputStream in) throws IOException { return in.readUnsignedByte(); }
-    private static int u16(DataInputStream in) throws IOException { return in.readUnsignedShort(); }
+    private static int u16(DataInputStream in) throws IOException { return u8(in) | (u8(in) << 8); }
+    private static int s16(DataInputStream in) throws IOException {
+        int value = u16(in);
+        return (short) value;
+    }
 
     private static String string(DataInputStream in) throws IOException {
         int length = readIntLE(in);
