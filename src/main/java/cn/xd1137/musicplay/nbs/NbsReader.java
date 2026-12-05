@@ -73,7 +73,7 @@ public final class NbsReader {
             // Consume layer metadata when present so truncated files are still rejected clearly.
             for (int i = 0; i < layerCount && in.available() > 0; i++) {
                 string(in);
-                skipFully(in, modern && version >= 4 ? 3 : 1);
+                skipFully(in, modern ? (version >= 4 ? 3 : version >= 2 ? 2 : 1) : 1);
             }
             return new NbsSong(version, vanillaCount, name, author, originalAuthor,
                     description, tempo, declaredLength, notes);
