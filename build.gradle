@@ -9,9 +9,7 @@ base {
     archivesName = 'MusicPlay'
 }
 
-java {
-    toolchain { languageVersion = JavaLanguageVersion.of(17) }
-}
+// Use the JDK running Gradle; options.release below keeps Java 17 compatibility.
 
 repositories {
     mavenCentral()

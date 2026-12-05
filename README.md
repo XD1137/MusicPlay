@@ -4,9 +4,12 @@ A standalone ViaProxy plugin for playing Note Block Studio (.nbs) songs through 
 
 ## Requirements
 
-- Java 17+
-- Gradle 8.10.2+
+- Java 17 or newer
+- Gradle 8.10.2+ when building with JDK 17
+- Gradle 9.1.0+ when building with JDK 25
 - ViaProxy 3.x (compiled against ViaProxy 3.4.14)
+
+The build uses the JDK that runs Gradle and compiles with `--release 17`. You do not need to install a separate JDK 17 toolchain when building with JDK 25; the resulting plugin remains compatible with Java 17+ runtimes.
 
 ## Build
 
