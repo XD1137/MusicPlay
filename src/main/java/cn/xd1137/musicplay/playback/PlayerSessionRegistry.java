@@ -13,7 +13,9 @@ import java.util.concurrent.ConcurrentMap;
 public final class PlayerSessionRegistry {
     private final ConcurrentMap<ProxyConnection, SongPlayer> players = new ConcurrentHashMap<>();
 
-    @EventHandler(events = ClientLoggedInEvent.class)
+    // Parameter-based handlers infer the event type from the method parameter.
+    // The events= attribute is only for virtual (zero-argument) handlers.
+    @EventHandler
     public void onClientLoggedIn(ClientLoggedInEvent event) {
         ProxyConnection connection = event.getProxyConnection();
         SongPlayer session = new SongPlayer();

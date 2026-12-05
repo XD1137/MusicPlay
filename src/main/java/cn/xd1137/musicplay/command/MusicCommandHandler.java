@@ -24,7 +24,7 @@ public final class MusicCommandHandler {
         this.output = output;
     }
 
-    @EventHandler(events = ConsoleCommandEvent.class)
+    @EventHandler
     public void onConsoleCommand(ConsoleCommandEvent event) {
         if (!event.getCommand().equalsIgnoreCase("music")) return;
         event.setCancelled(true);
