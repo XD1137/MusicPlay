@@ -7,17 +7,27 @@ A standalone ViaProxy plugin for playing Note Block Studio (.nbs) songs through 
 - Java 17 or newer
 - Gradle 8.10.2+ when building with JDK 17
 - Gradle 9.1.0+ when building with JDK 25
+- ViaProxy-CommandAPI built JAR (runtime dependency)
 - ViaProxy 3.x (compiled against ViaProxy 3.4.14)
 
 The build uses the JDK that runs Gradle and compiles with `--release 17`. You do not need to install a separate JDK 17 toolchain when building with JDK 25; the resulting plugin remains compatible with Java 17+ runtimes.
 
 ## Build
 
+Build the shared command API first, then build MusicPlay. The API JAR is compile-only and is not bundled into MusicPlay; ViaProxy loads it as a plugin dependency.
+
 ```bash
-gradle build
+# In the ViaProxy-CommandAPI checkout
+git checkout feature/command-api-core
+gradle clean build
+
+# In the MusicPlay checkout
+gradle clean build -PcommandApiJar=../ViaProxy-CommandAPI/build/libs/ViaProxy-CommandAPI-0.1.0-SNAPSHOT.jar
 ```
 
-The plugin JAR is produced in `build/libs/`. Copy it to ViaProxy's `plugins/` directory.
+If the repositories are not sibling directories, pass the absolute path to the API JAR with `-PcommandApiJar=...`.
+
+The plugin JAR is produced in `build/libs/`. Copy both `ViaProxy-CommandAPI-0.1.0-SNAPSHOT.jar` and the MusicPlay JAR to ViaProxy's `plugins/` directory. ViaProxy must load the CommandAPI dependency before MusicPlay.
 
 ## Songs
 
@@ -49,10 +59,16 @@ The parser supports classic NBS v0 and OpenNBS v1-v6 headers and note streams. V
 - Vanilla note-block instrument, pitch, and velocity mapping
 - ViaVersion 1.21.11-based clientbound sound packet transport with automatic translation to the connected client protocol
 - Logged-in ViaProxy player session tracking with disconnect cleanup
-- In-game `/music` chat command interception with version-translated system chat feedback
+- Shared ViaProxy-CommandAPI registration for `/music`, including Brigadier command-tree integration and dynamic song-name completion
+- Version-translated system chat feedback
 - Per-player play, random, pause, resume, stop, status, and list command execution
 - Song library with startup loading, reload, listing, and metadata inspection
 - Asynchronous drift-corrected playback clock with pause/resume/stop states
 - JUnit tests and GitHub Actions build workflow
 
-**Not implemented yet:** live end-to-end verification against real ViaProxy backend/client version combinations, command permission integration, tab-completion/command-tree integration, and automated packet-level integration tests. The command and sound paths are now connected in code, but should be treated as experimental until verified in a running proxy.
+**Still needs verification:** live end-to-end testing against real ViaProxy backend/client version combinations and automated packet-level integration tests. Command registration, Brigadier tree synchronization, and dynamic song-name completion are now delegated to ViaProxy-CommandAPI; playback remains experimental until verified in a running proxy.
+
+
+## Command API integration
+
+MusicPlay declares `ViaProxy-CommandAPI` in its `viaproxy.yml` dependency list. The shared API filters registered command roots against the active player's permission resolver before injecting them into the backend command tree. The in-game `/music` command is registered through the shared API; the plugin no longer installs its own chat-command packet interceptor. Console-only `/music list`, `reload`, and `info` remain handled by ViaProxy's console command event.
