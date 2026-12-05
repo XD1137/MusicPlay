@@ -32,6 +32,8 @@ public final class PlayerSessionRegistry {
             return;
         }
 
+        connection.getPacketHandlers().add(new PlayerEntityIdTracker(connection));
+
         System.err.println("[MusicPlay] Player session registered (proxyConnection@"
                 + identity(connection) + ", sessions=" + players.size()
                 + ", closed=" + connection.isClosed()
