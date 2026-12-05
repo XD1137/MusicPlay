@@ -17,7 +17,7 @@ class NbsReaderTest {
         assertEquals("Test", song.name());
         assertEquals(10.0, song.tempo());
         assertEquals(1, song.notes().size());
-        assertEquals(0, song.notes().getFirst().tick());
+        assertEquals(0, song.notes().get(0).tick());
         assertEquals(45, song.notes().getFirst().key());
     }
 
