@@ -77,7 +77,7 @@ public final class MusicCommandHandler {
             reply(context, "MusicPlay: song not found: " + name);
             return;
         }
-        reply(context, this.sessions.play(connection(context), song)
+        reply(context, this.sessions.play(connection, song)
                 ? "Now playing: " + song.name() : "MusicPlay: player session is not ready.");
     }
 
@@ -101,7 +101,7 @@ public final class MusicCommandHandler {
     }
 
     private static void reply(CommandContext context, String message) {
-        ProxyConnection connection = connection(context);
+        ProxyConnection connection = context.sender() instanceof ProxyConnection sender ? sender : null;
         if (connection != null && message != null) ViaVersionMessageSender.send(connection, message);
     }
 
