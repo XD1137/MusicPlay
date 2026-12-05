@@ -14,6 +14,16 @@ class NoteSoundTest {
     }
 
     @Test
+    void onlyPlaysInstrumentsDeclaredVanillaByTheFileFormat() {
+        assertTrue(NoteSound.isVanillaInstrument(9, 10));
+        assertFalse(NoteSound.isVanillaInstrument(10, 10));
+        assertTrue(NoteSound.isVanillaInstrument(15, 16));
+        assertFalse(NoteSound.isVanillaInstrument(16, 17));
+        assertFalse(NoteSound.isVanillaInstrument(-1, 16));
+        assertFalse(NoteSound.isVanillaInstrument(0, 0));
+    }
+
+    @Test
     void convertsNbsKeysAndFinePitch() {
         assertEquals(1.0f, NoteSound.pitch(45, 0), 0.0001f);
         assertEquals(2.0f, NoteSound.pitch(57, 0), 0.0001f);
