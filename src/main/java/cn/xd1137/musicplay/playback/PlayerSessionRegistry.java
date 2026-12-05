@@ -3,6 +3,8 @@ package cn.xd1137.musicplay.playback;
 import cn.xd1137.musicplay.nbs.NbsSong;
 import net.lenni0451.lambdaevents.EventHandler;
 import net.raphimc.viaproxy.plugins.events.ClientLoggedInEvent;
+import net.raphimc.viaproxy.plugins.events.Proxy2ServerChannelInitializeEvent;
+import net.raphimc.viaproxy.plugins.events.types.ITyped;
 import net.raphimc.viaproxy.proxy.session.ProxyConnection;
 
 import java.util.List;
@@ -46,6 +48,33 @@ public final class PlayerSessionRegistry {
                         + ", sessions=" + players.size() + ")");
             }
         });
+    }
+
+    @EventHandler
+    public void onProxy2ServerChannelInitialize(Proxy2ServerChannelInitializeEvent event) {
+        if (event.getType() != ITyped.Type.POST) return;
+
+        ProxyConnection connection = ProxyConnection.fromChannel(event.getChannel());
+        if (connection == null) {
+            System.err.println("[MusicPlay] Backend channel initialized without ProxyConnection"
+                    + " (channel@" + identity(event.getChannel()) + ")");
+            return;
+        }
+
+        var user = connection.getUserConnection();
+        System.err.println("[MusicPlay] Via connection attached to backend channel"
+                + " (phase=POST"
+                + ", proxyConnection@" + identity(connection)
+                + ", backendChannel@" + identity(event.getChannel())
+                + ", userConnection@" + identity(user)
+                + ", userChannel@" + (user == null ? "null" : identity(user.getChannel()))
+                + ", userChannelMatchesBackend=" + (user != null && user.getChannel() == event.getChannel())
+                + ", viaActive=" + (user != null && user.isActive())
+                + ", viaPendingDisconnect=" + (user != null && user.isPendingDisconnect())
+                + ", clientState=" + (user == null ? "null" : user.getProtocolInfo().getClientState())
+                + ", serverState=" + (user == null ? "null" : user.getProtocolInfo().getServerState())
+                + ", c2pState=" + connection.getC2pConnectionState()
+                + ", p2sState=" + connection.getP2sConnectionState() + ")");
     }
 
     public boolean hasSession(ProxyConnection connection) {
