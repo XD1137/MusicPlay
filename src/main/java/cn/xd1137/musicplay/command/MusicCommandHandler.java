@@ -8,7 +8,6 @@ import cn.xd1137.musicplay.playback.ViaVersionMessageSender;
 import cn.xd1137.viaproxy.commandapi.ArgumentKind;
 import cn.xd1137.viaproxy.commandapi.CommandContext;
 import cn.xd1137.viaproxy.commandapi.CommandSpec;
-import io.netty.util.internal.StringUtil;
 import net.lenni0451.lambdaevents.EventHandler;
 import net.raphimc.viaproxy.plugins.events.ConsoleCommandEvent;
 import net.raphimc.viaproxy.proxy.session.ProxyConnection;
