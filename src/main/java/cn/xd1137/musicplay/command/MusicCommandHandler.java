@@ -67,7 +67,7 @@ public final class MusicCommandHandler {
             case "status" -> {
                 SongPlayer.State state = sessions.state(connection);
                 reply.accept("MusicPlay: " + state.name().toLowerCase(Locale.ROOT)
-                        + " | tick " + sessions.currentTick());
+                        + " | tick " + sessions.currentTick(connection));
             }
             case "list" -> {
                 var names = library.names();
