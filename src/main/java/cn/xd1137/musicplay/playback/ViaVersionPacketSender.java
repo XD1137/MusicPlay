@@ -9,34 +9,44 @@ import com.viaversion.viaversion.api.protocol.packet.PacketWrapper;
 import com.viaversion.viaversion.api.protocol.packet.State;
 import com.viaversion.viaversion.api.protocol.packet.provider.PacketTypesProvider;
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
+import net.raphimc.netminecraft.constants.ConnectionState;
+import net.raphimc.viaproxy.proxy.session.ProxyConnection;
 
 import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Creates packets in the connected backend's native protocol and lets the
- * connection's ViaVersion pipeline translate them to the frontend protocol.
+ * Sends backend-native clientbound packets through ViaVersion.
  *
- * <p>No Minecraft-version-specific packet enum or transformer is referenced by
- * MusicPlay. Packet types are discovered from ViaVersion's registered protocol
- * metadata for the current connection.</p>
+ * <p>When both protocol versions are identical and the pipeline contains only
+ * base protocols, ViaVersion deliberately marks its UserConnection inactive.
+ * Such packets must be written raw: there is no translation to perform.</p>
  */
 public final class ViaVersionPacketSender {
     private ViaVersionPacketSender() {
     }
 
-    /**
-     * Schedules a PLAY clientbound packet through the complete ViaVersion
-     * pipeline. The packet type and field writer must describe the backend
-     * protocol, not the frontend protocol.
-     */
-    public static void schedule(UserConnection user, String packetName,
+    public static void schedule(ProxyConnection proxyConnection, String packetName,
                                 Consumer<PacketWrapper> packetWriter) {
-        if (user == null) {
-            throw new IllegalArgumentException("UserConnection is null");
+        if (proxyConnection == null || proxyConnection.isClosed()) {
+            throw new IllegalStateException("ViaProxy connection is closed");
         }
-        if (!user.isActive() || user.getChannel() == null || !user.getChannel().isActive()) {
-            throw new IllegalStateException("ViaVersion connection is not active");
+        if (!proxyConnection.getC2P().isActive()
+                || proxyConnection.getC2pConnectionState() != ConnectionState.PLAY
+                || proxyConnection.getP2sConnectionState() != ConnectionState.PLAY) {
+            throw new IllegalStateException("ViaProxy connection is not in PLAY on both sides ("
+                    + proxyConnection.getC2pConnectionState() + "/"
+                    + proxyConnection.getP2sConnectionState() + ")");
+        }
+
+        UserConnection user = proxyConnection.getUserConnection();
+        if (user == null) {
+            throw new IllegalStateException("ViaVersion UserConnection is null");
+        }
+        var channel = user.getChannel();
+        if (channel == null || !channel.isActive()
+                || channel != proxyConnection.getChannel() || user.isPendingDisconnect()) {
+            throw new IllegalStateException("ViaVersion backend channel is unavailable or stale");
         }
 
         var protocolInfo = user.getProtocolInfo();
@@ -45,10 +55,18 @@ public final class ViaVersionPacketSender {
         if (clientVersion == null || serverVersion == null) {
             throw new IllegalStateException("ViaVersion protocol versions are not initialized");
         }
-        if (protocolInfo.getClientState() != State.PLAY
-                || protocolInfo.getServerState() != State.PLAY) {
-            throw new IllegalStateException("Cannot send PLAY packet while connection is in "
-                    + protocolInfo.getClientState() + "/" + protocolInfo.getServerState());
+
+        boolean sameProtocol = clientVersion.equals(serverVersion);
+        boolean hasTranslationProtocols = protocolInfo.getPipeline().hasNonBaseProtocols();
+        boolean directMode = sameProtocol && !hasTranslationProtocols;
+
+        if (!user.isActive() && !directMode) {
+            throw new IllegalStateException("ViaVersion connection is inactive while translation is required");
+        }
+        if (!directMode && (protocolInfo.getClientState() != State.PLAY
+                || protocolInfo.getServerState() != State.PLAY)) {
+            throw new IllegalStateException("ViaVersion is not in PLAY ("
+                    + protocolInfo.getClientState() + "/" + protocolInfo.getServerState() + ")");
         }
 
         ClientboundPacketType packetType = resolveBackendPacketType(
@@ -56,10 +74,25 @@ public final class ViaVersionPacketSender {
         PacketWrapper packet = PacketWrapper.create(packetType, user);
         packetWriter.accept(packet);
 
-        // A null protocol class means that PacketWrapper applies the complete
-        // connection pipeline. This also works when client and backend versions
-        // are equal and there is no version-to-version path to transform.
-        packet.scheduleSend(null, false);
+        if (directMode) {
+            // No protocol translation is needed. In particular, do not rely on
+            // ViaVersion's frozen LOGIN state after its same-version fast path.
+            packet.scheduleSendRaw();
+        } else {
+            packet.scheduleSend(null, false);
+        }
+    }
+
+    public static int backendPacketId(UserConnection user, String packetName) {
+        if (user == null) {
+            throw new IllegalArgumentException("UserConnection is null");
+        }
+        ProtocolVersion clientVersion = user.getProtocolInfo().protocolVersion();
+        ProtocolVersion serverVersion = user.getProtocolInfo().serverProtocolVersion();
+        if (clientVersion == null || serverVersion == null) {
+            throw new IllegalStateException("ViaVersion protocol versions are not initialized");
+        }
+        return resolveBackendPacketType(clientVersion, serverVersion, packetName).getId();
     }
 
     private static ClientboundPacketType resolveBackendPacketType(
@@ -68,9 +101,6 @@ public final class ViaVersionPacketSender {
         List<ProtocolPathEntry> path =
                 protocolManager.getProtocolPath(clientVersion, serverVersion);
 
-        // Protocol paths are ordered from the frontend version toward the
-        // backend version. The final protocol therefore exposes the backend's
-        // unmapped clientbound packet types.
         if (path != null && !path.isEmpty()) {
             Protocol<?, ?, ?, ?> endpoint = path.get(path.size() - 1).protocol();
             ClientboundPacketType type = findUnmappedClientboundType(endpoint, packetName);
@@ -79,9 +109,8 @@ public final class ViaVersionPacketSender {
             }
         }
 
-        // Equal-version connections have no translation path. In that case,
-        // obtain the endpoint packet metadata from any registered protocol
-        // whose server-side version is the connected backend version.
+        // Equal-version connections have no translation path. Resolve the
+        // backend packet metadata from ViaVersion's registered providers.
         for (Protocol<?, ?, ?, ?> protocol : protocolManager.getProtocols()) {
             if (!serverVersion.equals(protocol.getServerVersion())) {
                 continue;
