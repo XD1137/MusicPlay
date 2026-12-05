@@ -36,17 +36,27 @@ public final class MusicCommandHandler {
                         song.suggests(context -> this.library.names())
                                 .executes(context -> play(context, context.requireArgument("song")))))
                 .literal("random", random -> random.executes(context -> random(context)))
-                .literal("pause", pause -> pause.executes(context -> reply(context,
-                        this.sessions.pause(connection(context))
-                                ? "MusicPlay: paused." : "MusicPlay: nothing is playing.")))
-                .literal("resume", resume -> resume.executes(context -> reply(context,
-                        this.sessions.resume(connection(context))
-                                ? "MusicPlay: resumed." : "MusicPlay: nothing is paused.")))
-                .literal("stop", stop -> stop.executes(context -> reply(context,
-                        this.sessions.stop(connection(context))
-                                ? "MusicPlay: stopped." : "MusicPlay: player session is not ready.")))
+                .literal("pause", pause -> pause.executes(context -> {
+                    ProxyConnection connection = playerConnection(context);
+                    if (connection == null) return;
+                    reply(context, this.sessions.pause(connection)
+                            ? "MusicPlay: paused." : "MusicPlay: nothing is playing.");
+                }))
+                .literal("resume", resume -> resume.executes(context -> {
+                    ProxyConnection connection = playerConnection(context);
+                    if (connection == null) return;
+                    reply(context, this.sessions.resume(connection)
+                            ? "MusicPlay: resumed." : "MusicPlay: nothing is paused.");
+                }))
+                .literal("stop", stop -> stop.executes(context -> {
+                    ProxyConnection connection = playerConnection(context);
+                    if (connection == null) return;
+                    reply(context, this.sessions.stop(connection)
+                            ? "MusicPlay: stopped." : "MusicPlay: player session is not ready.");
+                }))
                 .literal("status", status -> status.executes(context -> {
-                    ProxyConnection connection = connection(context);
+                    ProxyConnection connection = playerConnection(context);
+                    if (connection == null) return;
                     SongPlayer.State state = this.sessions.state(connection);
                     reply(context, "MusicPlay: " + state.name().toLowerCase(Locale.ROOT)
                             + " | tick " + this.sessions.currentTick(connection));
@@ -60,6 +70,8 @@ public final class MusicCommandHandler {
     }
 
     private void play(CommandContext context, String name) {
+        ProxyConnection connection = playerConnection(context);
+        if (connection == null) return;
         NbsSong song = this.library.find(name).orElse(null);
         if (song == null) {
             reply(context, "MusicPlay: song not found: " + name);
@@ -70,6 +82,8 @@ public final class MusicCommandHandler {
     }
 
     private void random(CommandContext context) {
+        ProxyConnection connection = playerConnection(context);
+        if (connection == null) return;
         String name = this.library.randomName().orElse(null);
         if (name == null) {
             reply(context, "MusicPlay: no NBS songs are loaded.");
@@ -80,8 +94,10 @@ public final class MusicCommandHandler {
                 ? "Now playing: " + song.name() : "MusicPlay: player session is not ready.");
     }
 
-    private static ProxyConnection connection(CommandContext context) {
-        return context.sender() instanceof ProxyConnection connection ? connection : null;
+    private static ProxyConnection playerConnection(CommandContext context) {
+        if (context.sender() instanceof ProxyConnection connection) return connection;
+        reply(context, "MusicPlay: player session is not ready.");
+        return null;
     }
 
     private static void reply(CommandContext context, String message) {
