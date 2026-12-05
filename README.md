@@ -18,6 +18,7 @@ Build the shared command API first, then build MusicPlay. The API JAR is compile
 
 ```bash
 # In the ViaProxy-CommandAPI checkout
+git checkout feature/command-api-core
 gradle clean build
 
 # In the MusicPlay checkout
