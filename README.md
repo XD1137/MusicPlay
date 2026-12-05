@@ -26,7 +26,7 @@ gradle clean build -PcommandApiJar=../ViaProxy-CommandAPI/build/libs/ViaProxy-Co
 
 If the repositories are not sibling directories, pass the absolute path to the API JAR with `-PcommandApiJar=...`.
 
-The plugin JAR is produced in `build/libs/`. Copy it to ViaProxy's `plugins/` directory.
+The plugin JAR is produced in `build/libs/`. Copy both `ViaProxy-CommandAPI-0.1.0-SNAPSHOT.jar` and the MusicPlay JAR to ViaProxy's `plugins/` directory. ViaProxy must load the CommandAPI dependency before MusicPlay.
 
 ## Songs
 
