@@ -1,21 +1,34 @@
 package cn.xd1137.musicplay;
 
+import cn.xd1137.musicplay.command.MusicCommandHandler;
+import cn.xd1137.musicplay.nbs.SongLibrary;
+import net.raphimc.viaproxy.ViaProxy;
 import net.raphimc.viaproxy.plugins.ViaProxyPlugin;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 
-/** ViaProxy entry point. Playback transport and command registration are wired in the next layer. */
+/** ViaProxy entry point. */
 public final class MusicPlayPlugin extends ViaProxyPlugin {
+    private SongLibrary songLibrary;
+    private MusicCommandHandler commandHandler;
+
     @Override
     public void onEnable() {
+        Path songs = getDataFolder().toPath().resolve("songs");
         try {
-            Files.createDirectories(getDataFolder().toPath().resolve("songs"));
-            System.out.println("[MusicPlay] Enabled. Put .nbs songs in: "
-                    + getDataFolder().toPath().resolve("songs").toAbsolutePath());
+            Files.createDirectories(songs);
+            this.songLibrary = new SongLibrary(songs);
+            var errors = this.songLibrary.reload();
+            this.commandHandler = new MusicCommandHandler(this.songLibrary, message ->
+                    System.out.println(message));
+            ViaProxy.EVENT_MANAGER.register(this.commandHandler);
+            System.out.println("[MusicPlay] Enabled. Loaded " + this.songLibrary.names().size()
+                    + " NBS song(s) from " + songs.toAbsolutePath());
+            errors.forEach(error -> System.err.println("[MusicPlay] Skipped " + error));
         } catch (IOException e) {
-            System.err.println("[MusicPlay] Failed to create songs directory: " + e.getMessage());
-            e.printStackTrace();
+            throw new IllegalStateException("Failed to initialize MusicPlay song library", e);
         }
     }
 
