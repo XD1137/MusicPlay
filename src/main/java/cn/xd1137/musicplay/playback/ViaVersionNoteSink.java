@@ -56,6 +56,11 @@ public final class ViaVersionNoteSink implements NoteSink {
             System.err.println("[MusicPlay] Cannot dispatch note: Via connection unavailable"
                     + " (proxyConnection@" + identity(proxyConnection)
                     + ", proxyClosed=" + proxyConnection.isClosed()
+                    + ", userConnection@" + identity(user)
+                    + ", viaChannel@" + identity(channel)
+                    + ", backendChannel@" + identity(proxyConnection.getChannel())
+                    + ", viaChannelMatchesBackend=" + (channel == proxyConnection.getChannel())
+                    + ", viaPendingDisconnect=" + user.isPendingDisconnect()
                     + ", viaActive=" + user.isActive()
                     + ", viaChannelPresent=" + (channel != null)
                     + ", viaChannelActive=" + (channel != null && channel.isActive())
