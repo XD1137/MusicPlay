@@ -39,6 +39,7 @@ class NbsReaderTest {
         leShort(out, 1); // one tick jump
         leShort(out, 1); // one layer jump
         out.writeByte(0); out.writeByte(45); // piano, F#4
+        leShort(out, 0); // end layer notes
         leShort(out, 0); // end tick stream
         leString(out, "Layer"); out.writeByte(100); // layer metadata
         return bytes.toByteArray();
