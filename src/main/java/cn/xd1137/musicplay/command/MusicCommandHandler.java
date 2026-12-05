@@ -4,6 +4,11 @@ import cn.xd1137.musicplay.nbs.NbsSong;
 import cn.xd1137.musicplay.nbs.SongLibrary;
 import cn.xd1137.musicplay.playback.PlayerSessionRegistry;
 import cn.xd1137.musicplay.playback.SongPlayer;
+import cn.xd1137.musicplay.playback.ViaVersionMessageSender;
+import cn.xd1137.viaproxy.commandapi.ArgumentKind;
+import cn.xd1137.viaproxy.commandapi.CommandContext;
+import cn.xd1137.viaproxy.commandapi.CommandSpec;
+import io.netty.util.internal.StringUtil;
 import net.lenni0451.lambdaevents.EventHandler;
 import net.raphimc.viaproxy.plugins.events.ConsoleCommandEvent;
 import net.raphimc.viaproxy.proxy.session.ProxyConnection;
@@ -12,7 +17,7 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-/** Console and in-game command execution. */
+/** Console commands plus the public shared-API command tree for players. */
 public final class MusicCommandHandler {
     private final SongLibrary library;
     private final PlayerSessionRegistry sessions;
@@ -24,6 +29,71 @@ public final class MusicCommandHandler {
         this.output = output;
     }
 
+    public CommandSpec commandSpec() {
+        return CommandSpec.command("music")
+                .executes(context -> reply(context, help()))
+                .literal("help", help -> help.executes(context -> reply(context, help())))
+                .literal("play", play -> play.argument("song", ArgumentKind.GREEDY_STRING, song ->
+                        song.suggests(context -> this.library.names())
+                                .executes(context -> play(context, context.requireArgument("song")))))
+                .literal("random", random -> random.executes(context -> random(context)))
+                .literal("pause", pause -> pause.executes(context -> reply(context,
+                        this.sessions.pause(connection(context))
+                                ? "MusicPlay: paused." : "MusicPlay: nothing is playing.")))
+                .literal("resume", resume -> resume.executes(context -> reply(context,
+                        this.sessions.resume(connection(context))
+                                ? "MusicPlay: resumed." : "MusicPlay: nothing is paused.")))
+                .literal("stop", stop -> stop.executes(context -> reply(context,
+                        this.sessions.stop(connection(context))
+                                ? "MusicPlay: stopped." : "MusicPlay: player session is not ready.")))
+                .literal("status", status -> status.executes(context -> {
+                    ProxyConnection connection = connection(context);
+                    SongPlayer.State state = this.sessions.state(connection);
+                    reply(context, "MusicPlay: " + state.name().toLowerCase(Locale.ROOT)
+                            + " | tick " + this.sessions.currentTick(connection));
+                }))
+                .literal("list", list -> list.executes(context -> {
+                    var names = this.library.names();
+                    reply(context, names.isEmpty() ? "MusicPlay: no NBS songs are loaded."
+                            : "MusicPlay songs (" + names.size() + "): " + String.join(", ", names));
+                }))
+                .build();
+    }
+
+    private void play(CommandContext context, String name) {
+        NbsSong song = this.library.find(name).orElse(null);
+        if (song == null) {
+            reply(context, "MusicPlay: song not found: " + name);
+            return;
+        }
+        reply(context, this.sessions.play(connection(context), song)
+                ? "Now playing: " + song.name() : "MusicPlay: player session is not ready.");
+    }
+
+    private void random(CommandContext context) {
+        String name = this.library.randomName().orElse(null);
+        if (name == null) {
+            reply(context, "MusicPlay: no NBS songs are loaded.");
+            return;
+        }
+        NbsSong song = this.library.find(name).orElseThrow();
+        reply(context, this.sessions.play(connection(context), song)
+                ? "Now playing: " + song.name() : "MusicPlay: player session is not ready.");
+    }
+
+    private static ProxyConnection connection(CommandContext context) {
+        return context.sender() instanceof ProxyConnection connection ? connection : null;
+    }
+
+    private static void reply(CommandContext context, String message) {
+        ProxyConnection connection = connection(context);
+        if (connection != null && message != null) ViaVersionMessageSender.send(connection, message);
+    }
+
+    private static String help() {
+        return "MusicPlay: /music play <song>, random, pause, resume, stop, status, list";
+    }
+
     @EventHandler
     public void onConsoleCommand(ConsoleCommandEvent event) {
         if (!event.getCommand().equalsIgnoreCase("music")) return;
@@ -31,82 +101,35 @@ public final class MusicCommandHandler {
         executeConsole(event.getArgs());
     }
 
-    public void executePlayerCommand(ProxyConnection connection, String rawCommand, Consumer<String> reply) {
-        String command = rawCommand.strip();
-        if (command.startsWith("/")) command = command.substring(1);
-        String[] tokens = command.split("\\s+");
-        if (tokens.length == 0 || !tokens[0].equalsIgnoreCase("music")) return;
-        String[] args = Arrays.copyOfRange(tokens, 1, tokens.length);
-        if (args.length == 0 || args[0].equalsIgnoreCase("help")) {
-            reply.accept("MusicPlay: /music play <song>, random, pause, resume, stop, status, list");
-            return;
-        }
-
-        switch (args[0].toLowerCase(Locale.ROOT)) {
-            case "play" -> {
-                if (args.length < 2) { reply.accept("Usage: /music play <song>"); return; }
-                String name = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
-                NbsSong song = library.find(name).orElse(null);
-                if (song == null) { reply.accept("MusicPlay: song not found: " + name); return; }
-                if (sessions.play(connection, song)) reply.accept("Now playing: " + song.name());
-                else reply.accept("MusicPlay: player session is not ready.");
-            }
-            case "random" -> {
-                String name = library.randomName().orElse(null);
-                if (name == null) { reply.accept("MusicPlay: no NBS songs are loaded."); return; }
-                NbsSong song = library.find(name).orElseThrow();
-                if (sessions.play(connection, song)) reply.accept("Now playing: " + song.name());
-                else reply.accept("MusicPlay: player session is not ready.");
-            }
-            case "pause" -> reply.accept(sessions.pause(connection)
-                    ? "MusicPlay: paused." : "MusicPlay: nothing is playing.");
-            case "resume" -> reply.accept(sessions.resume(connection)
-                    ? "MusicPlay: resumed." : "MusicPlay: nothing is paused.");
-            case "stop" -> reply.accept(sessions.stop(connection)
-                    ? "MusicPlay: stopped." : "MusicPlay: player session is not ready.");
-            case "status" -> {
-                SongPlayer.State state = sessions.state(connection);
-                reply.accept("MusicPlay: " + state.name().toLowerCase(Locale.ROOT)
-                        + " | tick " + sessions.currentTick(connection));
-            }
-            case "list" -> {
-                var names = library.names();
-                reply.accept(names.isEmpty() ? "MusicPlay: no NBS songs are loaded."
-                        : "MusicPlay songs (" + names.size() + "): " + String.join(", ", names));
-            }
-            default -> reply.accept("MusicPlay: unknown subcommand. Use /music help.");
-        }
-    }
-
     private void executeConsole(String[] args) {
         if (args.length == 0 || args[0].equalsIgnoreCase("help")) {
-            output.accept("MusicPlay commands: /music list | reload | info <song>");
+            this.output.accept("MusicPlay commands: /music list | reload | info <song>");
             return;
         }
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "list" -> {
-                var names = library.names();
-                if (names.isEmpty()) output.accept("[MusicPlay] No NBS songs found in " + library.directory());
-                else output.accept("[MusicPlay] Songs (" + names.size() + "): " + String.join(", ", names));
+                var names = this.library.names();
+                if (names.isEmpty()) this.output.accept("[MusicPlay] No NBS songs found in " + this.library.directory());
+                else this.output.accept("[MusicPlay] Songs (" + names.size() + "): " + String.join(", ", names));
             }
             case "reload" -> {
                 try {
-                    var errors = library.reload();
-                    output.accept("[MusicPlay] Loaded " + library.names().size() + " song(s).");
-                    errors.forEach(error -> output.accept("[MusicPlay] Skipped " + error));
+                    var errors = this.library.reload();
+                    this.output.accept("[MusicPlay] Loaded " + this.library.names().size() + " song(s).");
+                    errors.forEach(error -> this.output.accept("[MusicPlay] Skipped " + error));
                 } catch (Exception e) {
-                    output.accept("[MusicPlay] Reload failed: " + e.getMessage());
+                    this.output.accept("[MusicPlay] Reload failed: " + e.getMessage());
                 }
             }
             case "info" -> {
-                if (args.length < 2) { output.accept("Usage: /music info <song>"); return; }
-                NbsSong song = library.find(String.join(" ", Arrays.copyOfRange(args, 1, args.length))).orElse(null);
-                if (song == null) { output.accept("[MusicPlay] Song not found."); return; }
-                output.accept("[MusicPlay] " + song.name() + " — " + song.author());
-                output.accept("Tempo: " + song.tempo() + " ticks/s | Notes: " + song.notes().size()
+                if (args.length < 2) { this.output.accept("Usage: /music info <song>"); return; }
+                NbsSong song = this.library.find(String.join(" ", Arrays.copyOfRange(args, 1, args.length))).orElse(null);
+                if (song == null) { this.output.accept("[MusicPlay] Song not found."); return; }
+                this.output.accept("[MusicPlay] " + song.name() + " — " + song.author());
+                this.output.accept("Tempo: " + song.tempo() + " ticks/s | Notes: " + song.notes().size()
                         + " | Length: " + String.format(Locale.ROOT, "%.2f", song.durationSeconds()) + "s");
             }
-            default -> output.accept("[MusicPlay] Unknown subcommand. Use /music help.");
+            default -> this.output.accept("[MusicPlay] Unknown subcommand. Use /music help.");
         }
     }
 }
