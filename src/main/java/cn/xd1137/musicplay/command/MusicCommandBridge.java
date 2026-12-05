@@ -12,7 +12,7 @@ public final class MusicCommandBridge {
         this.commands = commands;
     }
 
-    @EventHandler(events = ProxySessionCreationEvent.class)
+    @EventHandler
     public void onProxySessionCreated(ProxySessionCreationEvent<?> event) {
         if (event.isLegacyPassthrough()) return;
         if (event.getProxySession() instanceof ProxyConnection connection) {
