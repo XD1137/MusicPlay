@@ -31,7 +31,7 @@ public final class MusicCommandHandler {
     public CommandSpec commandSpec() {
         return CommandSpec.command("music")
                 .executes(context -> reply(context, help()))
-                .literal("help", help -> help.executes(context -> reply(context, help())))
+                .literal("help", helpNode -> helpNode.executes(context -> reply(context, help())))
                 .literal("play", play -> play.argument("song", ArgumentKind.GREEDY_STRING, song ->
                         song.suggests(context -> this.library.names())
                                 .executes(context -> play(context, context.requireArgument("song")))))
@@ -90,7 +90,7 @@ public final class MusicCommandHandler {
             return;
         }
         NbsSong song = this.library.find(name).orElseThrow();
-        reply(context, this.sessions.play(connection(context), song)
+        reply(context, this.sessions.play(connection, song)
                 ? "Now playing: " + song.name() : "MusicPlay: player session is not ready.");
     }
 
