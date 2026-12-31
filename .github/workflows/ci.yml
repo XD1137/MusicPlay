@@ -26,6 +26,11 @@ jobs:
         with:
           gradle-version: '8.10.2'
       - name: Build NekoGate plugin
-        run: gradle -p Minecraft-Tunnel-Local/viaproxy-plugin clean build --no-daemon
+        run: |
+          # The checkout lives inside MusicPlay, whose settings.gradle would
+          # otherwise be discovered as the parent build. Give this standalone
+          # plugin build its own settings file.
+          printf "rootProject.name = 'NekoGatePlugin'\\n" > Minecraft-Tunnel-Local/viaproxy-plugin/settings.gradle
+          gradle -p Minecraft-Tunnel-Local/viaproxy-plugin clean build --no-daemon
       - name: Build and test MusicPlay
         run: gradle clean build -PnekogatePluginJar="${{ github.workspace }}/Minecraft-Tunnel-Local/viaproxy-plugin/build/libs/nekogate-viaproxy-plugin.jar" --no-daemon
