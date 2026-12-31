@@ -17,8 +17,8 @@ repositories {
     maven { url = 'https://maven.lenni0451.net/everything' }
 }
 
-def nekogatePluginJar = providers.gradleProperty('nekogatePluginJar')
-        .getOrElse('../Minecraft-Tunnel-Local/viaproxy-plugin/build/libs/nekogate-viaproxy-plugin.jar')
+def playerKernelJar = providers.gradleProperty('playerKernelJar')
+        .getOrElse('../PlayerKernel/viaproxy-adapter/build/libs/PlayerKernel-ViaProxy-0.1.0-SNAPSHOT.jar')
 
 dependencies {
     compileOnly('net.raphimc:ViaProxy:3.5.0') { transitive = false }
@@ -26,8 +26,8 @@ dependencies {
     compileOnly('net.raphimc.netminecraft:all:3.1.8')
     compileOnly 'io.netty:netty-transport:4.2.21.Final'
     compileOnly 'net.lenni0451:LambdaEvents:2.4.2'
-    // CommandsAPI is provided at runtime by the NekoGateChat plugin.
-    compileOnly files(nekogatePluginJar)
+    // PlayerKernel hosts the shared command API; never shade it into MusicPlay.
+    compileOnly files(playerKernelJar)
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
 }

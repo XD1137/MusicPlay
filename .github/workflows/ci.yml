@@ -12,25 +12,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check out NekoGate with embedded CommandsAPI
+      - name: Check out PlayerKernel
         uses: actions/checkout@v4
         with:
-          repository: MITS-CN/Minecraft-Tunnel-Local
+          repository: XD1137/PlayerKernel
           ref: main
-          path: Minecraft-Tunnel-Local
+          path: PlayerKernel
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.10.2'
-      - name: Build NekoGate plugin
+          gradle-version: '9.1.0'
+      - name: Download pinned ViaProxy runtime
         run: |
-          # The checkout lives inside MusicPlay, whose settings.gradle would
-          # otherwise be discovered as the parent build. Give this standalone
-          # plugin build its own settings file.
-          printf "rootProject.name = 'NekoGatePlugin'\\n" > Minecraft-Tunnel-Local/viaproxy-plugin/settings.gradle
-          gradle -p Minecraft-Tunnel-Local/viaproxy-plugin clean build --no-daemon
+          curl --fail --location --retry 3 \
+            https://github.com/ViaVersion/ViaProxy/releases/download/v3.5.1/ViaProxy-3.5.1.jar \
+            --output "$RUNNER_TEMP/ViaProxy-3.5.1.jar"
+      - name: Build PlayerKernel ViaProxy adapter
+        working-directory: PlayerKernel
+        run: gradle -PviaProxyJar="$RUNNER_TEMP/ViaProxy-3.5.1.jar" :viaproxy-adapter:build --no-daemon
       - name: Build and test MusicPlay
-        run: gradle clean build -PnekogatePluginJar="${{ github.workspace }}/Minecraft-Tunnel-Local/viaproxy-plugin/build/libs/nekogate-viaproxy-plugin.jar" --no-daemon
+        run: gradle clean build -PplayerKernelJar="${{ github.workspace }}/PlayerKernel/viaproxy-adapter/build/libs/PlayerKernel-ViaProxy-0.1.0-SNAPSHOT.jar" --no-daemon

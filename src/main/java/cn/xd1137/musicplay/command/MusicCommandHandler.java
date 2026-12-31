@@ -5,9 +5,9 @@ import cn.xd1137.musicplay.nbs.SongLibrary;
 import cn.xd1137.musicplay.playback.PlayerSessionRegistry;
 import cn.xd1137.musicplay.playback.SongPlayer;
 import cn.xd1137.musicplay.playback.ViaVersionMessageSender;
-import cn.xd1137.viaproxy.commandapi.ArgumentKind;
-import cn.xd1137.viaproxy.commandapi.CommandContext;
-import cn.xd1137.viaproxy.commandapi.CommandSpec;
+import dev.xd1137.playerkernel.viaproxy.command.ArgumentKind;
+import dev.xd1137.playerkernel.viaproxy.command.CommandContext;
+import dev.xd1137.playerkernel.viaproxy.command.CommandSpec;
 import net.lenni0451.lambdaevents.EventHandler;
 import net.raphimc.viaproxy.plugins.events.ConsoleCommandEvent;
 import net.raphimc.viaproxy.proxy.session.ProxyConnection;
@@ -16,7 +16,7 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-/** Console commands plus the public shared-API command tree for players. */
+/** Console commands plus the PlayerKernel command tree for players. */
 public final class MusicCommandHandler {
     private final SongLibrary library;
     private final PlayerSessionRegistry sessions;

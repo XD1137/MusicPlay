@@ -3,8 +3,8 @@ package cn.xd1137.musicplay;
 import cn.xd1137.musicplay.command.MusicCommandHandler;
 import cn.xd1137.musicplay.nbs.SongLibrary;
 import cn.xd1137.musicplay.playback.PlayerSessionRegistry;
-import cn.xd1137.viaproxy.commandapi.CommandAPI;
-import cn.xd1137.viaproxy.commandapi.CommandRegistry;
+import dev.xd1137.playerkernel.viaproxy.command.CommandAPI;
+import dev.xd1137.playerkernel.viaproxy.command.CommandRegistry;
 import net.raphimc.viaproxy.ViaProxy;
 import net.raphimc.viaproxy.plugins.ViaProxyPlugin;
 
