@@ -15,8 +15,8 @@ jobs:
       - name: Check out NekoGate with embedded CommandsAPI
         uses: actions/checkout@v4
         with:
-          repository: XD1137/Minecraft-Tunnel-Local
-          ref: feature/embed-commandapi-upstream
+          repository: MITS-CN/Minecraft-Tunnel-Local
+          ref: main
           path: Minecraft-Tunnel-Local
       - uses: actions/setup-java@v4
         with:
