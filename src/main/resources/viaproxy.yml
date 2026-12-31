@@ -4,4 +4,4 @@ author: "XD1137"
 main: "cn.xd1137.musicplay.MusicPlayPlugin"
 min-version: "3.5.0"
 depends:
-  - "ViaProxy-CommandAPI"
+  - "NekoGateChat"
